@@ -2,484 +2,90 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ESP32 LED Control</title>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Estación meteorológica grupo 2</title>
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
     body {
-      font-family: 'DM Sans', sans-serif;
-      background: #0e0e0e;
-      min-height: 100vh;
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
       display: flex;
+      flex-direction: column;
       align-items: center;
+      padding: 40px 20px;
+    }
+
+    h1 { font-size: 1.4rem; margin-bottom: 6px; }
+    p.sub { color: #888; font-size: 0.9rem; margin-bottom: 30px; }
+
+    .grid {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
       justify-content: center;
-      padding: 1rem;
     }
 
-    .panel {
-      width: 100%;
-      max-width: 400px;
-      background: #161616;
-      border: 1px solid #2a2a2a;
-      border-radius: 16px;
-      overflow: hidden;
-    }
-
-    /* HEADER */
-    .header {
-      background: #111;
-      padding: 1rem 1.5rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid #222;
-    }
-
-    .header-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .conn-dot {
-      width: 8px; height: 8px;
-      border-radius: 50%;
-      background: #333;
-      transition: background 0.4s, box-shadow 0.4s;
-    }
-    .conn-dot.ok { background: #3f3; box-shadow: 0 0 6px #3f3; }
-    .conn-dot.err { background: #f44; }
-
-    .header h1 {
-      font-family: 'Space Mono', monospace;
-      font-size: 12px;
-      font-weight: 400;
-      color: #555;
-      letter-spacing: 0.1em;
-    }
-    .header h1 strong {
-      color: #eee;
-      font-weight: 700;
-    }
-
-    .chip-badge {
-      font-family: 'Space Mono', monospace;
-      font-size: 10px;
-      color: #444;
-      border: 1px solid #2a2a2a;
-      border-radius: 4px;
-      padding: 2px 8px;
-      letter-spacing: 0.08em;
-    }
-
-    /* LED ZONE */
-    .led-zone {
-      padding: 2.5rem 1.5rem 2rem;
+    .card {
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 30px 40px;
       text-align: center;
-      border-bottom: 1px solid #1e1e1e;
+      min-width: 180px;
     }
 
-    .bulb-ring {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 110px; height: 110px;
-      border-radius: 50%;
-      border: 1.5px solid #2a2a2a;
-      background: #111;
-      position: relative;
-      transition: border-color 0.5s, box-shadow 0.5s, background 0.5s;
-      margin-bottom: 1.25rem;
-    }
+    .card .label { font-size: 0.85rem; color: #888; margin-bottom: 10px; }
+    .card .value { font-size: 2.8rem; font-weight: bold; }
+    .card .unit  { font-size: 1rem; color: #aaa; }
 
-    .bulb-ring.on {
-      border-color: #ffcc00;
-      background: #1a1600;
-      box-shadow: 0 0 40px rgba(255, 200, 0, 0.18), 0 0 80px rgba(255, 200, 0, 0.08);
-    }
-
-    .bulb-icon {
-      font-size: 48px;
-      transition: filter 0.5s;
-      filter: grayscale(1) brightness(0.4);
-    }
-
-    .bulb-ring.on .bulb-icon {
-      filter: grayscale(0) brightness(1.2);
-    }
-
-    .status-label {
-      font-family: 'Space Mono', monospace;
-      font-size: 11px;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: #444;
-      transition: color 0.4s;
-    }
-    .status-label.on { color: #c9a800; }
-
-    /* CONTROLS */
-    .controls {
-      padding: 1.25rem 1.5rem;
-      display: flex;
-      gap: 10px;
-      border-bottom: 1px solid #1e1e1e;
-    }
-
-    .btn {
-      flex: 1;
-      padding: 14px;
-      border-radius: 10px;
-      border: 1px solid #2a2a2a;
-      font-family: 'Space Mono', monospace;
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.1em;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      background: #1a1a1a;
-      color: #666;
-    }
-
-    .btn:active { transform: scale(0.96); }
-
-    .btn-on {
-      background: #eee;
-      color: #111;
-      border-color: #eee;
-    }
-    .btn-on:hover { background: #fff; border-color: #fff; }
-
-    .btn-off:hover { background: #222; color: #aaa; }
-
-    /* LOG */
-    .log-section {
-      padding: 1rem 1.5rem;
-    }
-
-    .log-label {
-      font-family: 'Space Mono', monospace;
-      font-size: 9px;
-      letter-spacing: 0.15em;
-      color: #333;
-      margin-bottom: 10px;
-    }
-
-    .log-entry {
-      font-family: 'Space Mono', monospace;
-      font-size: 11px;
-      color: #555;
-      line-height: 1.9;
-      display: flex;
-      gap: 8px;
-    }
-
-    .log-time { color: #333; font-size: 10px; }
-    .log-ok { color: #3a3; }
-    .log-err { color: #c44; }
-
-    /* FIREBASE STATUS */
-    .firebase-bar {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 0.75rem 1.5rem;
-      border-top: 1px solid #1e1e1e;
-      background: #111;
-    }
-
-    .fb-dot {
-      width: 6px; height: 6px;
-      border-radius: 50%;
-      background: #333;
-      transition: background 0.4s;
-      flex-shrink: 0;
-    }
-    .fb-dot.connected { background: #3a3; }
-
-    .fb-text {
-      font-family: 'Space Mono', monospace;
-      font-size: 10px;
-      color: #444;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    /* CONFIG MODAL */
-    .config-btn {
-      margin-left: auto;
-      background: none;
-      border: none;
-      color: #333;
-      cursor: pointer;
-      font-size: 14px;
-      padding: 2px 6px;
-      border-radius: 4px;
-      transition: color 0.2s;
-    }
-    .config-btn:hover { color: #888; }
-
-    .modal-overlay {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.8);
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      padding: 1rem;
-    }
-    .modal-overlay.open { display: flex; }
-
-    .modal {
-      background: #161616;
-      border: 1px solid #2a2a2a;
-      border-radius: 14px;
-      padding: 1.5rem;
-      width: 100%;
-      max-width: 360px;
-    }
-
-    .modal h2 {
-      font-family: 'Space Mono', monospace;
-      font-size: 12px;
-      color: #888;
-      letter-spacing: 0.1em;
-      margin-bottom: 1.25rem;
-    }
-
-    .field { margin-bottom: 1rem; }
-    .field label {
-      display: block;
-      font-family: 'Space Mono', monospace;
-      font-size: 10px;
-      color: #444;
-      letter-spacing: 0.1em;
-      margin-bottom: 6px;
-    }
-    .field input {
-      width: 100%;
-      background: #111;
-      border: 1px solid #2a2a2a;
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-family: 'Space Mono', monospace;
-      font-size: 11px;
-      color: #ddd;
-      outline: none;
-      transition: border-color 0.2s;
-    }
-    .field input:focus { border-color: #555; }
-
-    .modal-actions {
-      display: flex;
-      gap: 8px;
-      margin-top: 1.25rem;
-    }
-
-    .modal-actions button {
-      flex: 1;
-      padding: 10px;
-      border-radius: 8px;
-      font-family: 'Space Mono', monospace;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.15s;
-    }
-
-    .btn-save {
-      background: #eee;
-      color: #111;
-      border: 1px solid #eee;
-    }
-    .btn-save:hover { background: #fff; }
-
-    .btn-cancel {
-      background: transparent;
-      color: #555;
-      border: 1px solid #2a2a2a;
-    }
-    .btn-cancel:hover { background: #1e1e1e; }
+    #ultima-act { margin-top: 30px; font-size: 0.8rem; color: #aaa; }
   </style>
 </head>
 <body>
 
-<div class="panel">
+  <h1>Estación meteorológica grupo 2</h1>
 
-  <!-- HEADER -->
-  <div class="header">
-    <div class="header-left">
-      <div class="conn-dot" id="connDot"></div>
-      <h1>ESP32 &nbsp;<strong>LED CONTROL</strong></h1>
+  <div class="grid">
+    <div class="card">
+      <div class="label">Temperatura</div>
+      <div class="value" id="temp-val">--</div>
+      <div class="unit">°C</div>
     </div>
-    <span class="chip-badge">NodeMCU V3</span>
-  </div>
 
-  <!-- LED -->
-  <div class="led-zone">
-    <div class="bulb-ring" id="bulbRing">
-      <div class="bulb-icon">💡</div>
+    <div class="card">
+      <div class="label">Humedad</div>
+      <div class="value" id="hum-val">--</div>
+      <div class="unit">%</div>
     </div>
-    <div class="status-label" id="statusLabel">APAGADO</div>
-  </div>
 
-  <!-- BUTTONS -->
-  <div class="controls">
-    <button class="btn btn-on" onclick="setLed('1')">ON</button>
-    <button class="btn btn-off" onclick="setLed('0')">OFF</button>
-  </div>
-
-  <!-- LOG -->
-  <div class="log-section">
-    <div class="log-label">▸ ACTIVITY LOG</div>
-    <div id="logContainer"></div>
-  </div>
-
-  <!-- FIREBASE STATUS -->
-  <div class="firebase-bar">
-    <div class="fb-dot" id="fbDot"></div>
-    <span class="fb-text" id="fbText">Iniciando conexión...</span>
-    <button class="config-btn" onclick="openModal()" title="Configurar Firebase">⚙</button>
-  </div>
-
-</div>
-
-<!-- CONFIG MODAL -->
-<div class="modal-overlay" id="modalOverlay">
-  <div class="modal">
-    <h2>CONFIGURAR FIREBASE</h2>
-    <div class="field">
-      <label>FIREBASE URL</label>
-      <input type="text" id="inputUrl" placeholder="https://tu-proyecto-rtdb.firebaseio.com" />
-    </div>
-    <div class="field">
-      <label>TOKEN / SECRET</label>
-      <input type="text" id="inputToken" placeholder="Tu token aquí" />
-    </div>
-    <div class="modal-actions">
-      <button class="btn-save" onclick="saveConfig()">GUARDAR</button>
-      <button class="btn-cancel" onclick="closeModal()">CANCELAR</button>
+    <div class="card">
+      <div class="label">Estado</div>
+      <div class="value" style="font-size:1.1rem; color:#27ae60;">En línea</div>
     </div>
   </div>
-</div>
 
-<script>
-  // ─── CONFIG ───────────────────────────────────────────────
-  // Cambia estos valores con los tuyos de Firebase
-  let FIREBASE_URL = "https://iotprueb-default-rtdb.firebaseio.com";
-  let TOKEN = "qavbicyudMLlRN5i4JYcHcPnSdcNXAKK3AadKezv";
-  const PATH = "/led.json";
+  <div id="ultima-act">Esperando datos...</div>
 
-  // ─── ESTADO ───────────────────────────────────────────────
-  let currentState = null;
+  <script>
+    const DB_URL = "https://iotprueb-default-rtdb.firebaseio.com/estacion.json";
 
-  // ─── UI REFS ──────────────────────────────────────────────
-  const connDot    = document.getElementById('connDot');
-  const bulbRing   = document.getElementById('bulbRing');
-  const statusLabel = document.getElementById('statusLabel');
-  const logContainer = document.getElementById('logContainer');
-  const fbDot      = document.getElementById('fbDot');
-  const fbText     = document.getElementById('fbText');
+    async function obtenerDatos() {
+      try {
+        const res  = await fetch(DB_URL);
+        const data = await res.json();
+        if (!data) return;
 
-  // ─── LOG ──────────────────────────────────────────────────
-  function addLog(msg, type = '') {
-    const now = new Date();
-    const time = now.toTimeString().slice(0, 8);
-    const el = document.createElement('div');
-    el.className = 'log-entry' + (type ? ' log-' + type : '');
-    el.innerHTML = `<span class="log-time">[${time}]</span> <span>${msg}</span>`;
-    logContainer.insertBefore(el, logContainer.firstChild);
-    if (logContainer.children.length > 5) logContainer.removeChild(logContainer.lastChild);
-  }
-
-  // ─── UPDATE UI ────────────────────────────────────────────
-  function updateUI(val) {
-    if (val === currentState) return;
-    currentState = val;
-    if (val === '1') {
-      bulbRing.classList.add('on');
-      statusLabel.classList.add('on');
-      statusLabel.textContent = 'ENCENDIDO';
-    } else {
-      bulbRing.classList.remove('on');
-      statusLabel.classList.remove('on');
-      statusLabel.textContent = 'APAGADO';
+        document.getElementById("temp-val").textContent = parseFloat(data.temperatura).toFixed(1);
+        document.getElementById("hum-val").textContent  = parseFloat(data.humedad).toFixed(1);
+        document.getElementById("ultima-act").textContent =
+          "Última actualización: " + new Date().toLocaleString("es-ES");
+      } catch (e) {
+        document.getElementById("ultima-act").textContent = "Error al conectar con Firebase";
+      }
     }
-  }
 
-  // ─── SET LED ──────────────────────────────────────────────
-  async function setLed(val) {
-    const label = val === '1' ? 'ON' : 'OFF';
-    addLog(`Enviando → /led = "${val}" (${label})`);
-    try {
-      const res = await fetch(`${FIREBASE_URL}${PATH}?auth=${TOKEN}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(val)
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      addLog(`OK — /led actualizado a "${val}"`, 'ok');
-      updateUI(val);
-    } catch (e) {
-      addLog('Error: ' + e.message, 'err');
-      setConnError();
-    }
-  }
-
-  // ─── READ LED ─────────────────────────────────────────────
-  async function readLed() {
-    try {
-      const res = await fetch(`${FIREBASE_URL}${PATH}?auth=${TOKEN}`);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
-      const val = String(data);
-      connDot.className = 'conn-dot ok';
-      fbDot.className = 'fb-dot connected';
-      fbText.textContent = `Firebase OK · /led = "${val}"`;
-      updateUI(val);
-    } catch (e) {
-      setConnError();
-    }
-  }
-
-  function setConnError() {
-    connDot.className = 'conn-dot err';
-    fbDot.className = 'fb-dot';
-    fbText.textContent = 'Sin conexión — revisa URL y token';
-  }
-
-  // ─── MODAL CONFIG ─────────────────────────────────────────
-  function openModal() {
-    document.getElementById('inputUrl').value = FIREBASE_URL;
-    document.getElementById('inputToken').value = TOKEN;
-    document.getElementById('modalOverlay').classList.add('open');
-  }
-
-  function closeModal() {
-    document.getElementById('modalOverlay').classList.remove('open');
-  }
-
-  function saveConfig() {
-    const url = document.getElementById('inputUrl').value.trim();
-    const tok = document.getElementById('inputToken').value.trim();
-    if (!url || !tok) return;
-    FIREBASE_URL = url.replace(/\/$/, '');
-    TOKEN = tok;
-    closeModal();
-    currentState = null;
-    addLog('Configuración actualizada', 'ok');
-    readLed();
-  }
-
-  // ─── INIT ─────────────────────────────────────────────────
-  readLed();
-  setInterval(readLed, 2500);
-  addLog('Panel iniciado', 'ok');
-</script>
+    obtenerDatos();
+    setInterval(obtenerDatos, 5000);
+  </script>
 
 </body>
 </html>
